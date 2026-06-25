@@ -109,7 +109,7 @@ receivers:
       - type: flatten
         field: body
         if: 'type(body) == "map"'
-{{- if .IncludeAudit }}
+{{- if .IsControlPlane }}
   file_log/audit:
     include:
       - /var/log/kube-apiserver/audit.log
@@ -137,7 +137,7 @@ processors:
     error_mode: ignore
     logs:
       log_record:
-        - 'not ((IsString(body) and (IsMatch(body, "level=(error|warn|warning)") or IsMatch(body, "\\bE[0-9]{4}\\b|\\bW[0-9]{4}\\b") or IsMatch(body, "Update error .*: ClusterOperatorDegraded"))) or (IsMap(body) and ((IsString(body["severity"]) and IsMatch(body["severity"], "^[EWF]$")) or (IsString(body["message"]) and (IsMatch(body["message"], "level=(error|warn|warning)") or IsMatch(body["message"], "\\bE[0-9]{4}\\b|\\bW[0-9]{4}\\b") or IsMatch(body["message"], "Update error .*: ClusterOperatorDegraded"))))))'
+        - '{{ include "keep-only-high-signal-expr" . | oneline }}'
   filter/drop-journald-noise:
     error_mode: ignore
     logs:
@@ -150,7 +150,7 @@ processors:
     error_mode: ignore
     logs:
       log_record:
-        - 'not ((IsString(attributes["PRIORITY"]) and (attributes["PRIORITY"] == "0" or attributes["PRIORITY"] == "1" or attributes["PRIORITY"] == "2" or attributes["PRIORITY"] == "3" or attributes["PRIORITY"] == "4")) or (IsString(attributes["SYSLOG_IDENTIFIER"]) and attributes["SYSLOG_IDENTIFIER"] == "kubenswrapper" and IsString(body) and IsMatch(body, "\\b(E|W)[0-9]{4}\\b|ContainerStatus from runtime service failed|\\bFailed\\b|\\bfailed\\b|timed out|timeout|\\berr=")) or (IsString(attributes["SYSLOG_IDENTIFIER"]) and attributes["SYSLOG_IDENTIFIER"] == "crio" and IsString(body) and IsMatch(body, "level=(error|warn|warning|fatal)|\\bFailed\\b|\\bfailed\\b|timed out|timeout|\\berror\\b")))'
+        - '{{ include "keep-journald-high-signal-expr" . | oneline }}'
   filter/keep-audit-write-verbs:
     error_mode: ignore
     logs:
@@ -326,3 +326,39 @@ service:
 {{- end }}
       exporters: [{{ $.GatewayExporterID }}]
 {{- end }}
+{{- define "keep-only-high-signal-expr" -}}
+not ((IsString(body) and (
+    IsMatch(body, "level=(error|warn|warning)")
+    or IsMatch(body, "\\bE[0-9]{4}\\b|\\bW[0-9]{4}\\b")
+    or IsMatch(body, "Update error .*: ClusterOperatorDegraded")))
+  or (IsMap(body) and (
+    (IsString(body["severity"]) and IsMatch(body["severity"], "^[EWF]$"))
+    or (IsString(body["message"]) and (
+      IsMatch(body["message"], "level=(error|warn|warning)")
+      or IsMatch(body["message"], "\\bE[0-9]{4}\\b|\\bW[0-9]{4}\\b")
+      or IsMatch(body["message"], "Update error .*: ClusterOperatorDegraded"))))))
+{{- end -}}
+{{- define "keep-journald-high-signal-expr" -}}
+not (
+  (IsString(attributes["PRIORITY"]) and (
+      attributes["PRIORITY"] == "0"
+      or attributes["PRIORITY"] == "1"
+      or attributes["PRIORITY"] == "2"
+      or attributes["PRIORITY"] == "3"
+      or attributes["PRIORITY"] == "4"))
+  or (IsString(attributes["SYSLOG_IDENTIFIER"])
+      and attributes["SYSLOG_IDENTIFIER"] == "kubenswrapper"
+      and IsString(body)
+      and IsMatch(body, "\\b(E|W)[0-9]{4}\\b|ContainerStatus from runtime service failed|\\bFailed\\b|\\bfailed\\b|timed out|timeout|\\berr={{ if .IsControlPlane }}|SyncLoop{{ end }}"))
+  or (IsString(attributes["SYSLOG_IDENTIFIER"])
+      and attributes["SYSLOG_IDENTIFIER"] == "crio"
+      and IsString(body)
+      and IsMatch(body, "level=(error|warn|warning|fatal)|\\bFailed\\b|\\bfailed\\b|timed out|timeout|\\berror\\b"))
+  or (IsString(attributes["SYSLOG_IDENTIFIER"])
+      and attributes["SYSLOG_IDENTIFIER"] == "kernel"
+      and IsString(body)
+      and IsMatch(body, "^Kernel command line: "))
+  or (IsString(attributes["_SYSTEMD_UNIT"])
+      and attributes["_SYSTEMD_UNIT"] == "init.scope"
+      and IsString(attributes["UNIT"])))
+{{- end -}}
