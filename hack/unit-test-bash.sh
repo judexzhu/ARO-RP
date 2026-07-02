@@ -4,7 +4,8 @@ set -o errexit
 set -o nounset
 set -o pipefail
 
-readonly repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly repo_root
 readonly shellspec_image="${BASH_TEST_IMAGE:-shellspec/shellspec-debian:0.28.1}"
 readonly default_report_base="${TMPDIR:-/tmp}/aro-bash-test-report"
 
@@ -20,9 +21,30 @@ container_engine_usable() {
     "$1" info >/dev/null 2>&1
 }
 
+docker_is_podman() {
+    if ! command -v docker >/dev/null 2>&1 || ! command -v podman >/dev/null 2>&1; then
+        return 1
+    fi
+
+    local docker_path podman_path docker_info
+    docker_path="$(type -P docker || true)"
+    podman_path="$(type -P podman || true)"
+
+    if [[ -n "${docker_path}" && -n "${podman_path}" && "${docker_path}" -ef "${podman_path}" ]]; then
+        return 0
+    fi
+
+    docker_info="$(docker info 2>&1 || true)"
+    [[ "${docker_info}" == *"Emulate Docker CLI using podman"* ]]
+}
+
 detect_container_engine() {
     if command -v docker >/dev/null 2>&1 && container_engine_usable docker; then
-        echo docker
+        if docker_is_podman; then
+            echo podman
+        else
+            echo docker
+        fi
         return 0
     fi
 
