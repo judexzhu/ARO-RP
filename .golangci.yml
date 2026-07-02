@@ -20,6 +20,7 @@ linters:
     - usestdlibvars
     - whitespace
     - depguard
+    - forbidigo
   settings:
     depguard:
       rules:
@@ -38,6 +39,10 @@ linters:
           deny:
             - pkg: "sigs.k8s.io/controller-runtime/pkg/client/fake"
               desc: "use test/util/clienthelper's NewAROFakeClientBuilder for new clients to ensure that arov1alpha1.Cluster is registered as having a status subresource"
+    forbidigo:
+      forbid:
+        - pattern: logrus\.NewEntry
+          msg: Do not create loggers. Use test/util/log.LoggerForTesting instead.
     importas:
       alias:
         - pkg: github.com/Azure/ARO-RP/pkg/api/util/uuid
@@ -202,6 +207,9 @@ linters:
       - linters:
           - staticcheck
         text: "SA1019: wait.PollImmediate is deprecated"
+      - path-except: (.+)_test\.go
+        linters:
+          - forbidigo
 issues:
   max-same-issues: 0
 formatters:
