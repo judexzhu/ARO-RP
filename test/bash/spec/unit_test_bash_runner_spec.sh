@@ -33,7 +33,7 @@ esac
     The status should be success
     The output should include 'Running ShellSpec with podman'
     The output should include 'podman run --rm'
-    The output should include '--userns=keep-id'
+    The output should include '--userns=keep-id:uid=0,gid=0'
     The output should include ':/work:Z'
   End
 End

@@ -86,7 +86,7 @@ main() {
     if [[ "${engine}" == "podman" ]]; then
         mount_arg="${repo_root}:/work:Z"
         report_mount="${report_dir}:/report:Z"
-        engine_args+=(--userns=keep-id)
+        engine_args+=("--userns=keep-id:uid=0,gid=0")
     else
         mount_arg="${repo_root}:/work"
         report_mount="${report_dir}:/report"
