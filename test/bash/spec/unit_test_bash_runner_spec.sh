@@ -28,6 +28,45 @@ esac
     ) 2>&1
   }
 
+  run_runner_with_silenced_podman_docker() {
+    ensure_test_workspace
+
+    # Mimic a podman-docker wrapper that is a *separate* script (not a symlink
+    # to podman) and whose "Emulate Docker CLI using podman" info message is
+    # silenced by /etc/containers/nodocker. Identity is only discoverable via
+    # `docker version`/`docker --version`.
+    append_mock_command podman '
+case "${1:-}" in
+  run)
+    printf "%s %s\n" "${0##*/}" "$*"
+    exit 0
+    ;;
+esac
+'
+
+    append_mock_command docker '
+case "${1:-}" in
+  info)
+    exit 0
+    ;;
+  version)
+    printf "%s\n" "Podman Engine"
+    exit 0
+    ;;
+  --version)
+    printf "%s\n" "podman version 5.8.3"
+    exit 0
+    ;;
+esac
+'
+
+    (
+      PATH="${MOCK_BIN}:${ORIGINAL_PATH}" \
+      BASH_TEST_REPORT_DIR="${TEST_ROOT}/report" \
+      bash "${REPO_ROOT}/hack/unit-test-bash.sh"
+    ) 2>&1
+  }
+
   run_runner_with_unsafe_report_dir() {
     ensure_test_workspace
 
@@ -55,6 +94,15 @@ esac
     The status should be success
     The output should include 'Running ShellSpec with podman'
     The output should include 'docker.io/shellspec/shellspec-debian:0.28.1'
+    The output should include 'podman run --rm'
+    The output should include '--userns=keep-id:uid=0,gid=0'
+    The output should include ':/work:Z'
+  End
+
+  It 'detects podman-docker when the emulate message is silenced'
+    When call run_runner_with_silenced_podman_docker
+    The status should be success
+    The output should include 'Running ShellSpec with podman'
     The output should include 'podman run --rm'
     The output should include '--userns=keep-id:uid=0,gid=0'
     The output should include ':/work:Z'

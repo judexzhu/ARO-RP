@@ -32,18 +32,33 @@ container_engine_usable() {
 }
 
 docker_is_podman() {
-    if ! command -v docker >/dev/null 2>&1 || ! command -v podman >/dev/null 2>&1; then
+    if ! command -v docker >/dev/null 2>&1; then
         return 1
     fi
 
-    local docker_path podman_path docker_info
+    local docker_path podman_path docker_version docker_info
+
+    # Same inode: `docker` is a symlink/hardlink to the podman binary.
     docker_path="$(type -P docker || true)"
     podman_path="$(type -P podman || true)"
-
     if [[ -n "${docker_path}" && -n "${podman_path}" && "${docker_path}" -ef "${podman_path}" ]]; then
         return 0
     fi
 
+    # Authoritative signals that do not depend on the podman-docker wrapper's
+    # "Emulate Docker CLI using podman" stderr message, which is suppressed when
+    # /etc/containers/nodocker exists.
+    docker_version="$(docker version --format '{{.Client.Name}}' 2>/dev/null || true)"
+    if [[ "${docker_version}" == *[Pp]odman* ]]; then
+        return 0
+    fi
+
+    docker_version="$(docker --version 2>/dev/null || true)"
+    if [[ "${docker_version}" == *[Pp]odman* ]]; then
+        return 0
+    fi
+
+    # Fallback for older podman-docker wrappers without /etc/containers/nodocker.
     docker_info="$(docker info 2>&1 || true)"
     [[ "${docker_info}" == *"Emulate Docker CLI using podman"* ]]
 }
