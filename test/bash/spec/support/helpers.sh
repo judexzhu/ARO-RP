@@ -119,6 +119,10 @@ fips_configure() {
   _log "fips_configure"
 }
 
+host_mem_mib() {
+  printf '%s\n' "16384"
+}
+
 configure_logrotate() {
   _log "configure_logrotate"
 }
@@ -159,12 +163,14 @@ set_vmss_environment() {
   export MISEIMAGE="example.azurecr.io/mise:latest"
   export OTELIMAGE="example.azurecr.io/otel:latest"
   export FLUENTBITIMAGE="example.azurecr.io/fluentbit:latest"
+  export GATEWAYOTELCOLLECTORIMAGE="example.azurecr.io/gateway-otel-collector:latest"
   export ACRRESOURCEID="/subscriptions/test/resourceGroups/example/providers/Microsoft.ContainerRegistry/registries/example"
   export DATABASEACCOUNTNAME="db-account"
   export RPMDMACCOUNT="rp-mdm-account"
   export GATEWAYDOMAINS="gateway.example.com"
   export GATEWAYFEATURES="alpha,beta"
   export GATEWAYMDSDCONFIGVERSION="1"
+  export GATEWAYOTELKUSTOINGESTIONENDPOINT="https://example.kusto.windows.net"
   export RPLOGLEVEL="debug"
   export GATEWAYLOGLEVEL="info"
   export RPMDSDCONFIGVERSION="2"
@@ -173,13 +179,16 @@ set_vmss_environment() {
   export ARMCLIENTID="arm-client"
   export FPCLIENTID="fp-client"
   export FPSERVICEPRINCIPALID="fp-sp"
+  export GATEWAYCLIENTID="gateway-client"
   export CLUSTERMDMACCOUNT="cluster-mdm"
   export CLUSTERMDSDACCOUNT="cluster-mdsd"
   export CLUSTERMDSDCONFIGVERSION="3"
+  export OTELCLUSTERMDSDCONFIGVERSION="4"
   export CLUSTERMDSDNAMESPACE="cluster-ns"
   export LOCATION="westeurope"
   export CLUSTERPARENTDOMAINNAME="aroapp.io"
   export GATEWAYRESOURCEGROUPNAME="gateway-rg"
+  export GATEWAYUSERASSIGNEDIDENTITYRESOURCEID="/subscriptions/test/resourceGroups/example/providers/Microsoft.ManagedIdentity/userAssignedIdentities/gateway"
   export KEYVAULTPREFIX="kv-prefix"
   export MDSDENVIRONMENT="prod"
   export RPFEATURES="feature-a"
