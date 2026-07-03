@@ -6,7 +6,7 @@ set -o pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly repo_root
-readonly shellspec_image="${BASH_TEST_IMAGE:-shellspec/shellspec-debian:0.28.1}"
+readonly shellspec_image="${BASH_TEST_IMAGE:-docker.io/shellspec/shellspec-debian:0.28.1}"
 readonly default_report_base="${TMPDIR:-/tmp}/aro-bash-test-report"
 
 prepare_report_dir() {

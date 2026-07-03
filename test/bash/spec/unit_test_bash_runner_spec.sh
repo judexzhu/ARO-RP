@@ -32,6 +32,7 @@ esac
     When call run_runner_with_podman_docker
     The status should be success
     The output should include 'Running ShellSpec with podman'
+    The output should include 'docker.io/shellspec/shellspec-debian:0.28.1'
     The output should include 'podman run --rm'
     The output should include '--userns=keep-id:uid=0,gid=0'
     The output should include ':/work:Z'
