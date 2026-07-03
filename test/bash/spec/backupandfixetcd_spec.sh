@@ -47,6 +47,19 @@ Describe 'backupandfixetcd.sh'
     cat "${CALL_LOG}"
   }
 
+  verify_fix_peers_host_mocks_are_cleaned() {
+    ensure_test_workspace
+
+    append_mock_command oc ':'
+    append_mock_command jq ':'
+    cp "${MOCK_BIN}/oc" /host/usr/bin/oc
+    cp "${MOCK_BIN}/jq" /host/usr/bin/jq
+
+    reset_absolute_test_state
+
+    [ ! -e /host/usr/bin/oc ] && [ ! -e /host/usr/bin/jq ]
+  }
+
   It 'backs up etcd manifests and data into a timestamped directory'
     When call run_backup_mode
     The status should be success
@@ -62,5 +75,10 @@ Describe 'backupandfixetcd.sh'
     The output should include 'Starting peer etcd member removal'
     The output should include 'oc rsh -n openshift-etcd -c etcdctl pod/etcd-0 etcdctl member remove member-123'
     The output should include 'oc rsh -n openshift-etcd -c etcdctl pod/etcd-1 etcdctl member remove member-123'
+  End
+
+  It 'cleans fix-peers host mocks during helper reset'
+    When run verify_fix_peers_host_mocks_are_cleaned
+    The status should be success
   End
 End

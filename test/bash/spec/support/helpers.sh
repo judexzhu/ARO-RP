@@ -38,6 +38,8 @@ reset_absolute_test_state() {
   rm -f /etc/kubernetes/manifests/etcd-pod.yaml
   rm -f /etc/resolv.conf.dnsmasq
   rm -f /etc/NetworkManager/conf.d/aro-dns.conf
+  rm -f /host/usr/bin/jq
+  rm -f /host/usr/bin/oc
   rm -f /usr/lib64/libjq.so.1
   rm -f /usr/lib64/libonig.so.5
 }
