@@ -9,11 +9,21 @@ readonly repo_root
 readonly shellspec_image="${BASH_TEST_IMAGE:-docker.io/shellspec/shellspec-debian:0.28.1}"
 readonly default_report_base="${TMPDIR:-/tmp}/aro-bash-test-report"
 
+validate_report_dir() {
+    local report_dir="$1"
+
+    if [[ -z "${report_dir}" || "${report_dir}" == "/" ]]; then
+        echo "error: refusing unsafe report directory '${report_dir}'" >&2
+        return 1
+    fi
+}
+
 prepare_report_dir() {
     local report_dir
     report_dir="${BASH_TEST_REPORT_DIR:-${default_report_base}}"
-    rm -rf "${report_dir}"
-    mkdir -p "${report_dir}"
+    validate_report_dir "${report_dir}" || return 1
+    rm -rf -- "${report_dir}"
+    mkdir -p -- "${report_dir}"
     printf '%s\n' "${report_dir}"
 }
 
@@ -80,7 +90,7 @@ main() {
     local engine jobs mount_arg report_dir report_mount
     engine="$(detect_container_engine)"
     jobs="$(detect_jobs)"
-    report_dir="$(prepare_report_dir)"
+    report_dir="$(prepare_report_dir)" || return 1
 
     local -a engine_args=()
     if [[ "${engine}" == "podman" ]]; then

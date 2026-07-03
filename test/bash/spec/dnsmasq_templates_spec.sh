@@ -24,7 +24,7 @@ Describe 'dnsmasq shell templates'
   It 'renders the restart hook with dnsmasq restart logic for interface changes'
     When call render_restart_template
     The status should be success
-    The output should start with '#!/bin/sh'
+    The output should start with '#!/bin/bash'
     The output should include 'logger -i "$0" -t '"'"'99-DNSMASQ-RESTART SCRIPT'"'"''
     The output should include 'systemctl try-restart dnsmasq --wait'
     The output should include '[[ $interface == eth* && $action == "up" ]]'

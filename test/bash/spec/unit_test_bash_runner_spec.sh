@@ -28,6 +28,28 @@ esac
     ) 2>&1
   }
 
+  run_runner_with_unsafe_report_dir() {
+    ensure_test_workspace
+
+    append_mock_command docker '
+case "${1:-}" in
+  info)
+    exit 0
+    ;;
+  run)
+    printf "%s %s\n" "${0##*/}" "$*"
+    exit 0
+    ;;
+esac
+'
+
+    (
+      PATH="${MOCK_BIN}:${ORIGINAL_PATH}" \
+      BASH_TEST_REPORT_DIR="/" \
+      bash "${REPO_ROOT}/hack/unit-test-bash.sh"
+    ) 2>&1
+  }
+
   It 'treats podman-docker as podman'
     When call run_runner_with_podman_docker
     The status should be success
@@ -36,5 +58,11 @@ esac
     The output should include 'podman run --rm'
     The output should include '--userns=keep-id:uid=0,gid=0'
     The output should include ':/work:Z'
+  End
+
+  It 'rejects unsafe report directories'
+    When run run_runner_with_unsafe_report_dir
+    The status should be failure
+    The output should include 'refusing unsafe report directory'
   End
 End
