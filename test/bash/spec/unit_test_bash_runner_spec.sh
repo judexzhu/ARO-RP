@@ -67,7 +67,7 @@ esac
     ) 2>&1
   }
 
-  run_runner_with_unsafe_report_dir() {
+  run_runner_with_report_dir() {
     ensure_test_workspace
 
     append_mock_command docker '
@@ -84,9 +84,17 @@ esac
 
     (
       PATH="${MOCK_BIN}:${ORIGINAL_PATH}" \
-      BASH_TEST_REPORT_DIR="/" \
+      BASH_TEST_REPORT_DIR="$1" \
       bash "${REPO_ROOT}/hack/unit-test-bash.sh"
     ) 2>&1
+  }
+
+  run_runner_with_root_report_dir() {
+    run_runner_with_report_dir "/"
+  }
+
+  run_runner_with_relative_report_dir() {
+    run_runner_with_report_dir "."
   }
 
   It 'treats podman-docker as podman'
@@ -108,8 +116,14 @@ esac
     The output should include ':/work:Z'
   End
 
-  It 'rejects unsafe report directories'
-    When run run_runner_with_unsafe_report_dir
+  It 'rejects root report directories'
+    When run run_runner_with_root_report_dir
+    The status should be failure
+    The output should include 'refusing unsafe report directory'
+  End
+
+  It 'rejects relative report directories'
+    When run run_runner_with_relative_report_dir
     The status should be failure
     The output should include 'refusing unsafe report directory'
   End

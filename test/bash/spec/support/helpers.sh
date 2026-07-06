@@ -210,8 +210,33 @@ set_vmss_environment() {
 }
 
 extract_template_body() {
-  sed -e '/^[[:space:]]*{{[[:space:]]*define[[:space:]].*}}[[:space:]]*$/d' \
-      -e '/^[[:space:]]*{{[[:space:]]*end[[:space:]]*}}[[:space:]]*$/d' \
-      -e '/^[[:space:]]*$/d' \
-      "$1"
+  local line
+  local start end i
+  local -a lines=()
+
+  while IFS= read -r line || [ -n "${line}" ]; do
+    if [[ "${line}" =~ ^[[:space:]]*\{\{[[:space:]]*define[[:space:]].*\}\}[[:space:]]*$ ]]; then
+      continue
+    fi
+
+    if [[ "${line}" =~ ^[[:space:]]*\{\{[[:space:]]*end[[:space:]]*\}\}[[:space:]]*$ ]]; then
+      continue
+    fi
+
+    lines+=("${line}")
+  done < "$1"
+
+  start=0
+  while [ "${start}" -lt "${#lines[@]}" ] && [[ "${lines[$start]}" =~ ^[[:space:]]*$ ]]; do
+    start=$((start + 1))
+  done
+
+  end=$((${#lines[@]} - 1))
+  while [ "${end}" -ge "${start}" ] && [[ "${lines[$end]}" =~ ^[[:space:]]*$ ]]; do
+    end=$((end - 1))
+  done
+
+  for ((i = start; i <= end; i++)); do
+    printf '%s\n' "${lines[$i]}"
+  done
 }

@@ -9,15 +9,26 @@ readonly repo_root
 readonly shellspec_image="${BASH_TEST_IMAGE:-docker.io/shellspec/shellspec-debian:0.28.1}"
 readonly default_report_base="${TMPDIR:-/tmp}/aro-bash-test-report"
 
+# Reject report paths that could make host-side cleanup delete the wrong tree.
 validate_report_dir() {
     local report_dir="$1"
+    local path_segment
 
-    if [[ -z "${report_dir}" || "${report_dir}" == "/" ]]; then
+    if [[ -z "${report_dir}" || "${report_dir}" != /* || -z "${report_dir//\//}" ]]; then
         echo "error: refusing unsafe report directory '${report_dir}'" >&2
         return 1
     fi
+
+    IFS='/' read -r -a path_segments <<< "${report_dir#/}"
+    for path_segment in "${path_segments[@]}"; do
+        if [[ "${path_segment}" == "." || "${path_segment}" == ".." ]]; then
+            echo "error: refusing unsafe report directory '${report_dir}'" >&2
+            return 1
+        fi
+    done
 }
 
+# Recreate the host report directory that ShellSpec writes into from the container.
 prepare_report_dir() {
     local report_dir
     report_dir="${BASH_TEST_REPORT_DIR:-${default_report_base}}"
@@ -27,10 +38,12 @@ prepare_report_dir() {
     printf '%s\n' "${report_dir}"
 }
 
+# Treat an engine as usable only when its info command succeeds.
 container_engine_usable() {
     "$1" info >/dev/null 2>&1
 }
 
+# Detect podman-docker wrappers so we can apply Podman-specific run flags.
 docker_is_podman() {
     if ! command -v docker >/dev/null 2>&1; then
         return 1
@@ -63,6 +76,7 @@ docker_is_podman() {
     [[ "${docker_info}" == *"Emulate Docker CLI using podman"* ]]
 }
 
+# Prefer docker when available, unless it is really Podman underneath.
 detect_container_engine() {
     if command -v docker >/dev/null 2>&1 && container_engine_usable docker; then
         if docker_is_podman; then
@@ -82,6 +96,7 @@ detect_container_engine() {
     return 1
 }
 
+# Keep this destructive suite serial unless the caller explicitly opts in.
 detect_jobs() {
     if [[ -n "${BASH_TEST_JOBS:-}" ]]; then
         echo "${BASH_TEST_JOBS}"
@@ -90,6 +105,7 @@ detect_jobs() {
     echo 1
 }
 
+# Force linux/amd64 only on macOS hosts that default to Apple Silicon containers.
 detect_platform() {
     if [[ -n "${BASH_TEST_PLATFORM:-}" ]]; then
         echo "${BASH_TEST_PLATFORM}"
@@ -101,6 +117,7 @@ detect_platform() {
     fi
 }
 
+# Assemble engine-specific mounts and run ShellSpec inside the container.
 main() {
     local engine jobs mount_arg report_dir report_mount
     engine="$(detect_container_engine)"

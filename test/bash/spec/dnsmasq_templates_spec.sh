@@ -11,6 +11,26 @@ Describe 'dnsmasq shell templates'
     extract_template_body "${restart_template}"
   }
 
+  render_template_with_internal_blank_lines() {
+    ensure_test_workspace
+
+    local template="${TEST_ROOT}/blank-lines.gotmpl"
+    cat > "${template}" <<'EOF'
+{{ define "blank-lines" }}
+
+#!/bin/bash
+
+echo first
+
+echo second
+
+{{ end }}
+
+EOF
+
+    extract_template_body "${template}"
+  }
+
   It 'renders the pre hook with dnsmasq and NetworkManager updates'
     When call render_pre_template
     The status should be success
@@ -29,5 +49,20 @@ Describe 'dnsmasq shell templates'
     The output should include 'systemctl try-restart dnsmasq --wait'
     The output should include '[[ $interface == eth* && $action == "up" ]]'
     The output should include '[[ $interface == enP* && $action == "down" ]]'
+  End
+
+  It 'preserves internal blank lines while stripping template delimiters'
+    expected_blank_lines="$(cat <<'EOF'
+echo first
+
+echo second
+EOF
+)"
+
+    When call render_template_with_internal_blank_lines
+    The status should be success
+    The output should start with '#!/bin/bash'
+    The output should include "${expected_blank_lines}"
+    The output should end with 'echo second'
   End
 End
